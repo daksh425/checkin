@@ -10,14 +10,18 @@
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#1e3a8a,#0f172a)}
+  /* ---- login ---- */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;
+    background:linear-gradient(160deg,#1e3a8a,#0f172a)}
   .lcard{background:#fff;border-radius:18px;padding:26px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
   .lcard h1{font-size:19px;margin:0 0 4px}
   .lcard p{color:var(--muted);font-size:13px;margin:0 0 18px}
   .lcard label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
   .lcard input{width:100%;font-size:16px;padding:13px 12px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:14px}
-  .lcard button{width:100%;font-size:17px;font-weight:800;color:#fff;border:none;border-radius:14px;padding:15px;background:linear-gradient(135deg,#2563eb,#1d4ed8);cursor:pointer}
+  .lcard button{width:100%;font-size:17px;font-weight:800;color:#fff;border:none;border-radius:14px;padding:15px;
+    background:linear-gradient(135deg,#2563eb,#1d4ed8);cursor:pointer}
   .lerr{color:var(--err);font-size:13px;font-weight:600;min-height:16px;margin-top:4px}
+  /* ---- dashboard ---- */
   #app{display:none;height:100vh;flex-direction:column}
   header{background:#0f172a;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   header h1{font-size:16px;margin:0;font-weight:700}
@@ -46,8 +50,11 @@
   .badge{display:inline-block;background:#dcfce7;color:var(--ok);font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px}
   .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
   .pop b{font-size:13px} .pop{font-size:12px;line-height:1.5} .pop a{color:var(--brand)}
-  .pinLabel{background:#0f172a;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);transform:translateX(-50%);position:absolute;left:50%;top:-24px}
+  /* named map pin */
+  .pinLabel{background:#0f172a;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:7px;
+    white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);transform:translateX(-50%);position:absolute;left:50%;top:-24px}
   .pinDot{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  /* codes modal */
   .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:999}
   .modal.show{display:flex}
   .mbox{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:420px;max-height:80vh;overflow:auto}
@@ -58,10 +65,16 @@
   th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
   td.code{font-weight:800;color:var(--brand);font-family:monospace;font-size:16px}
   .mclose{margin-top:14px;width:100%;background:#0f172a;color:#fff;border:none;padding:12px;border-radius:12px;font-weight:700;cursor:pointer}
-  @media(max-width:720px){main{flex-direction:column}#list{width:100%;max-width:100%;max-height:45vh;border-left:none;border-top:1px solid var(--line)}#map{min-height:45vh}}
+  @media(max-width:720px){
+    main{flex-direction:column}
+    #list{width:100%;max-width:100%;max-height:45vh;border-left:none;border-top:1px solid var(--line)}
+    #map{min-height:45vh}
+  }
 </style>
 </head>
 <body>
+
+<!-- LOGIN -->
 <div id="login">
   <div class="lcard">
     <h1>🔐 Admin Login</h1>
@@ -74,6 +87,8 @@
     <div class="lerr" id="lerr"></div>
   </div>
 </div>
+
+<!-- DASHBOARD -->
 <div id="app">
   <header>
     <h1>📍 Field Check-Ins</h1>
@@ -84,34 +99,49 @@
     <button id="logout">Log out</button>
     <span class="upd" id="updated"></span>
   </header>
+
   <div class="stats">
     <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Shown</div></div>
     <div class="stat"><div class="n" id="sToday">0</div><div class="l">Today</div></div>
     <div class="stat"><div class="n" id="sStaff">0</div><div class="l">Staff out</div></div>
     <div class="stat"><div class="n" id="sLast">—</div><div class="l">Last check-in</div></div>
   </div>
+
   <div class="controls">
     <span><label for="fStaff">Staff</label><select id="fStaff"><option value="">All</option></select></span>
     <span><label for="fWhen">When</label>
       <select id="fWhen"><option value="today">Today</option><option value="7">Last 7 days</option><option value="all" selected>All</option></select>
     </span>
   </div>
-  <main><div id="map"></div><div id="list"></div></main>
+
+  <main>
+    <div id="map"></div>
+    <div id="list"></div>
+  </main>
 </div>
+
+<!-- STAFF CODES MODAL -->
 <div class="modal" id="codesModal">
   <div class="mbox">
-    <h2>👥 Staff &amp; their codes</h2>
+    <h2>👥 Staff & their codes</h2>
     <p>Each employee uses their own code once to set up their phone. Give each person only their own code.</p>
     <table><thead><tr><th>Name</th><th>Code</th></tr></thead><tbody id="codesBody"></tbody></table>
     <button class="mclose" id="codesClose">Close</button>
   </div>
 </div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
+/* ===== CONFIGURE (admin only — keep this file private) ===== */
+
 var APP_URL = "https://script.google.com/macros/s/AKfycbyBGBK3pnwMz2JBL8V60KgLxorhyMXMM-adIvJZfRyE64dTbvJIb3Dkf-Bun30I6e8Sag/exec";
 var KEY = "shali-field-2026-7k9x";
+
+// Admin login for THIS dashboard:
 var ADMIN_USER = "admin";
 var ADMIN_PASS = "Shalibhadra@123";
+
+// Staff and their codes (shown in the "Staff codes" panel — keep in sync with the check-in page):
 var STAFF = {
   "4712": "Vatsal Vora",
   "8395": "Parshwa Satra",
@@ -119,18 +149,29 @@ var STAFF = {
   "5938": "Yash Shah"
 };
 
+/* ===== No need to edit below ===== */
+
 function $(id){return document.getElementById(id);}
 function sess(){ try{return sessionStorage.getItem("fc_admin")==="1";}catch(e){return false;} }
+
+// ---- Login ----
 function doLogin(){
   if($("u").value.trim()===ADMIN_USER && $("p").value===ADMIN_PASS){
-    try{sessionStorage.setItem("fc_admin","1");}catch(e){} showApp();
+    try{sessionStorage.setItem("fc_admin","1");}catch(e){}
+    showApp();
   } else { $("lerr").textContent="Wrong username or password."; }
 }
 $("loginBtn").addEventListener("click",doLogin);
 $("p").addEventListener("keydown",function(e){ if(e.key==="Enter") doLogin(); });
 $("logout").addEventListener("click",function(){ try{sessionStorage.removeItem("fc_admin");}catch(e){} location.reload(); });
-function showApp(){ $("login").style.display="none"; $("app").style.display="flex"; if(!window._mapInit){ initMap(); window._mapInit=true; } load(); setAuto(); }
 
+function showApp(){
+  $("login").style.display="none"; $("app").style.display="flex";
+  if(!window._mapInit){ initMap(); window._mapInit=true; }
+  load(); setAuto();
+}
+
+// ---- Staff codes panel ----
 (function(){ var b=$("codesBody");
   Object.keys(STAFF).forEach(function(code){ b.innerHTML+='<tr><td>'+esc(STAFF[code])+'</td><td class="code">'+esc(code)+'</td></tr>'; });
 })();
@@ -138,12 +179,14 @@ $("codesBtn").addEventListener("click",function(){ $("codesModal").classList.add
 $("codesClose").addEventListener("click",function(){ $("codesModal").classList.remove("show"); });
 $("codesModal").addEventListener("click",function(e){ if(e.target===this) this.classList.remove("show"); });
 
+// ---- Map ----
 var map, layer, allRows=[], markers=[];
 function initMap(){
   map = L.map('map',{zoomControl:true}).setView([22.3,72.6],7);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
   layer = L.layerGroup().addTo(map);
 }
+
 function fmt(iso){ if(!iso)return ''; var d=new Date(iso); if(isNaN(d))return iso;
   return d.toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
 function sameDay(iso){ var d=new Date(iso),n=new Date();
@@ -151,6 +194,7 @@ function sameDay(iso){ var d=new Date(iso),n=new Date();
 function daysAgo(iso,n){ return (Date.now()-new Date(iso).getTime())<=n*86400000; }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
+// ---- Load data: try fetch, fall back to JSONP ----
 function load(){
   var base = APP_URL+'?action=data&key='+encodeURIComponent(KEY);
   fetch(base).then(function(r){return r.json();}).then(onData).catch(function(){ loadJsonp(base); });
@@ -171,7 +215,9 @@ function onData(res){
 }
 function buildStaffFilter(){
   var sel=$("fStaff"), cur=sel.value;
-  var names=Array.from(new Set(allRows.map(function(r){return r.staff;}).filter(Boolean))).sort();
+  var set=new Set(Object.keys(STAFF).map(function(c){return STAFF[c];})); // always include ALL staff
+  allRows.forEach(function(r){ if(r.staff) set.add(r.staff); });
+  var names=Array.from(set).sort();
   sel.innerHTML='<option value="">All</option>'+names.map(function(n){return '<option>'+esc(n)+'</option>';}).join('');
   sel.value=cur;
 }
@@ -195,6 +241,7 @@ function render(){
   $("sToday").textContent=allRows.filter(function(r){return sameDay(r.time);}).length;
   $("sStaff").textContent=new Set(allRows.filter(function(r){return sameDay(r.time);}).map(function(r){return r.staff;})).size;
   $("sLast").textContent=rows.length?fmt(rows[0].time):'—';
+
   layer.clearLayers(); markers=[]; var bounds=[];
   rows.forEach(function(r,i){
     var isLatest=latest[r.staff]===r.time;
@@ -202,6 +249,7 @@ function render(){
     m.bindPopup(popup(r)); markers.push(m); bounds.push([r.lat,r.lng]); r._mi=i;
   });
   if(bounds.length) map.fitBounds(bounds,{padding:[50,50],maxZoom:15});
+
   var list=$("list");
   if(!rows.length){ list.innerHTML='<div class="empty">No check-ins yet.<br>They appear here as staff check in.</div>'; return; }
   list.innerHTML=rows.map(function(r){
@@ -225,12 +273,15 @@ function popup(r){
     '<br>'+(r.map?'<a href="'+esc(r.map)+'" target="_blank">Open in Maps</a>':'')+
     (r.photo?' · <a href="'+esc(r.photo)+'" target="_blank">Photo</a>':'')+'</div>';
 }
+
 $("fStaff").addEventListener('change',render);
 $("fWhen").addEventListener('change',render);
 $("refresh").addEventListener('click',load);
 var timer=null;
 function setAuto(){ if(timer)clearInterval(timer); if($("auto").checked) timer=setInterval(load,30000); }
 $("auto").addEventListener('change',setAuto);
+
+// start: skip login if already logged in this session
 if(sess()) showApp();
 </script>
 </body>
