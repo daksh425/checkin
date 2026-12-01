@@ -22,11 +22,7 @@
   .muted{color:var(--muted);font-size:13px;margin:0 0 16px}
   label{display:block;font-size:14px;font-weight:700;color:var(--ink);margin:0 0 8px}
   .field{margin-bottom:20px}
-  select,.txt{width:100%;font-size:17px;padding:15px 12px;border:1.5px solid var(--line);border-radius:12px;
-    background:#fff;color:var(--ink)}
-  select{-webkit-appearance:none;appearance:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+  .txt{width:100%;font-size:17px;padding:15px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
   .who{font-size:16px;margin:0 0 18px;padding:12px 14px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px}
   .who b{color:var(--brand)}
   .who a{float:right;font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer;font-weight:600}
@@ -50,6 +46,7 @@
     background:linear-gradient(135deg,var(--brand2),var(--brand));cursor:pointer;box-shadow:0 6px 16px rgba(37,99,235,.4)}
   .btn:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
   .err{color:var(--err);font-size:13px;font-weight:600;margin-top:10px;min-height:16px}
+  .match{font-size:15px;font-weight:700;color:var(--ok);margin-top:10px;min-height:20px}
   .toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:460px;margin:0 auto;padding:16px;border-radius:14px;
     font-weight:700;text-align:center;display:none;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.3)}
   .toast.ok{background:var(--ok);color:#fff;display:block}
@@ -66,16 +63,13 @@
 
   <div class="card" id="setupView" style="display:none">
     <h2>First-time setup</h2>
-    <p class="muted">Set this phone for one staff member. Ask the admin for the setup code. This is done only once.</p>
+    <p class="muted">Enter your employee code to set up this phone. This is done only once.</p>
     <div class="field">
-      <label for="setupName">Staff member</label>
-      <select id="setupName"><option value="">Select name…</option></select>
+      <label for="setupCode">Your employee code</label>
+      <input id="setupCode" class="txt" type="password" inputmode="numeric" placeholder="Enter your code" autocomplete="off">
+      <div class="match" id="setupWho"></div>
     </div>
-    <div class="field">
-      <label for="setupCode">Setup code (from admin)</label>
-      <input id="setupCode" class="txt" type="password" inputmode="numeric" placeholder="Enter setup code">
-    </div>
-    <button class="btn" id="setupSave">Lock this phone</button>
+    <button class="btn" id="setupSave" disabled>Set up this phone</button>
     <div class="err" id="setupErr"></div>
   </div>
 
@@ -103,26 +97,22 @@
 <script>
 var APP_URL = "https://script.google.com/macros/s/AKfycbyBGBK3pnwMz2JBL8V60KgLxorhyMXMM-adIvJZfRyE64dTbvJIb3Dkf-Bun30I6e8Sag/exec";
 
-var STAFF = [
-  "Vatsal Vora",
-  "Parshwa Satra",
-  "Aadesh Bhodia",
-  "Yash Shah"
-];
+var STAFF = {
+  "4712": "Vatsal Vora",
+  "8395": "Parshwa Satra",
+  "2061": "Aadesh Bhodia",
+  "5938": "Yash Shah"
+};
 
 var PLACES = [
   "Our Office",
   "Tahsildar Office"
 ];
 
-var SETUP_CODE = "2580";
-
-var loc=null, place="", me="";
+var loc=null, place="", me="", pendingName="";
 function $(id){return document.getElementById(id);}
 function getMe(){ try{return localStorage.getItem("fc_me")||"";}catch(e){return "";} }
 function saveMe(v){ try{localStorage.setItem("fc_me",v);}catch(e){} }
-
-STAFF.forEach(function(n){var e=document.createElement("option");e.value=n;e.textContent=n;$("setupName").appendChild(e);});
 
 function boot(){
   me=getMe();
@@ -130,17 +120,22 @@ function boot(){
   else  { $("checkinView").style.display="none"; $("setupView").style.display="block"; }
 }
 
+$("setupCode").addEventListener("input",function(){
+  var n=STAFF[this.value.trim()]||"";
+  pendingName=n;
+  $("setupWho").textContent = n ? ("✓ "+n) : "";
+  $("setupErr").textContent = "";
+  $("setupSave").disabled = !n;
+});
 $("setupSave").addEventListener("click",function(){
-  var n=$("setupName").value, c=$("setupCode").value.trim();
-  if(!n){ $("setupErr").textContent="Please select the staff member."; return; }
-  if(c!==SETUP_CODE){ $("setupErr").textContent="Wrong setup code. Ask the admin."; return; }
-  saveMe(n); me=n; $("setupErr").textContent=""; $("setupCode").value=""; boot();
+  if(!pendingName){ $("setupErr").textContent="Invalid code. Please check with the admin."; return; }
+  saveMe(pendingName); me=pendingName; $("setupCode").value=""; $("setupWho").textContent=""; boot();
 });
 $("changeMe").addEventListener("click",function(){
-  if(confirm("Change the staff member on this phone? You will need the admin setup code.")){
+  if(confirm("Change the staff member on this phone? You will need an employee code.")){
     try{localStorage.removeItem("fc_me");}catch(e){}
+    pendingName=""; $("setupSave").disabled=true; $("setupCode").value=""; $("setupWho").textContent="";
     $("checkinView").style.display="none"; $("setupView").style.display="block";
-    $("setupName").value=""; $("setupCode").value="";
   }
 });
 
