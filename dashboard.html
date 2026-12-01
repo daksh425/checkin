@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Check-Ins — Admin Dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{--brand:#1d4ed8;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#16a34a}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+  header{background:#0f172a;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:700}
+  .demo{background:#f59e0b;color:#422006;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+  .spacer{flex:1}
+  .upd{font-size:12px;opacity:.8}
+  button,select{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 10px;border-radius:9px;cursor:pointer}
+  header select,header button{background:#1e293b;color:#fff;border-color:#334155}
+  header button:hover{background:#334155}
+  .stats{display:flex;gap:10px;padding:10px 16px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line)}
+  .stat{background:var(--bg);border-radius:10px;padding:8px 14px;min-width:96px}
+  .stat .n{font-size:20px;font-weight:800;color:var(--brand)}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .controls{display:flex;gap:8px;padding:10px 16px;flex-wrap:wrap;align-items:center;background:#fff;border-bottom:1px solid var(--line)}
+  .controls label{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+  main{flex:1;display:flex;min-height:0}
+  #map{flex:1;min-height:0}
+  #list{width:340px;max-width:42%;overflow:auto;background:#fff;border-left:1px solid var(--line);padding:10px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;cursor:pointer;transition:.15s}
+  .card:hover{border-color:var(--brand);box-shadow:0 4px 12px rgba(29,78,216,.1)}
+  .card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .card .nm{font-weight:700;font-size:14px}
+  .card .tm{font-size:11px;color:var(--muted);white-space:nowrap}
+  .card .of{font-size:13px;color:var(--brand);font-weight:600;margin:2px 0}
+  .card .nt{font-size:12px;color:var(--muted);margin-top:2px}
+  .card .mt{font-size:11px;color:var(--muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
+  .card a{color:var(--brand);text-decoration:none;font-weight:600}
+  .badge{display:inline-block;background:#dcfce7;color:var(--ok);font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
+  .pop b{font-size:13px} .pop{font-size:12px;line-height:1.5}
+  .pop a{color:var(--brand)}
+  @media(max-width:720px){
+    main{flex-direction:column}
+    #list{width:100%;max-width:100%;max-height:45vh;border-left:none;border-top:1px solid var(--line)}
+    #map{min-height:45vh}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📍 Field Check-Ins</h1>
+  <span class="demo" id="demoTag" style="display:none">DEMO DATA</span>
+  <span class="spacer"></span>
+  <label style="font-size:12px;opacity:.85"><input type="checkbox" id="auto" checked style="vertical-align:-1px"> Auto-refresh</label>
+  <button id="refresh">↻ Refresh</button>
+  <span class="upd" id="updated"></span>
+</header>
+
+<div class="stats">
+  <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Shown</div></div>
+  <div class="stat"><div class="n" id="sToday">0</div><div class="l">Today</div></div>
+  <div class="stat"><div class="n" id="sStaff">0</div><div class="l">Staff out</div></div>
+  <div class="stat"><div class="n" id="sLast">—</div><div class="l">Last check-in</div></div>
+</div>
+
+<div class="controls">
+  <span><label for="fStaff">Staff</label><select id="fStaff"><option value="">All</option></select></span>
+  <span><label for="fWhen">When</label>
+    <select id="fWhen">
+      <option value="today">Today</option>
+      <option value="7">Last 7 days</option>
+      <option value="all" selected>All</option>
+    </select>
+  </span>
+</div>
+
+<main>
+  <div id="map"></div>
+  <div id="list"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+var APP_URL = "https://script.google.com/macros/s/AKfycbyBGBK3pnwMz2JBL8V60KgLxorhyMXMM-adIvJZfRyE64dTbvJIb3Dkf-Bun30I6e8Sag/exec";
+var KEY = "shali-field-2026-7k9x";
+
+var map, layer, allRows = [], markers = [];
+var DEMO = (APP_URL.indexOf("PASTE_YOUR") === 0);
+function $(id){return document.getElementById(id);}
+
+map = L.map('map',{zoomControl:true}).setView([22.3, 72.6], 7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+layer = L.layerGroup().addTo(map);
+
+function fmt(iso){ if(!iso) return ''; var d=new Date(iso); if(isNaN(d)) return iso;
+  return d.toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function sameDay(iso){ var d=new Date(iso),n=new Date();
+  return d.getFullYear()==n.getFullYear()&&d.getMonth()==n.getMonth()&&d.getDate()==n.getDate(); }
+function daysAgo(iso,n){ return (Date.now()-new Date(iso).getTime()) <= n*86400000; }
+
+function load(){
+  if(DEMO){ onData({ok:true, rows:demoRows()}); $("demoTag").style.display="inline-block"; return; }
+  var cb = 'cb_' + Date.now();
+  window[cb] = function(res){ onData(res); delete window[cb]; s.remove(); };
+  var s = document.createElement('script');
+  s.src = APP_URL + '?action=data&key=' + encodeURIComponent(KEY) + '&callback=' + cb + '&_=' + Date.now();
+  s.onerror = function(){ $("updated").textContent = 'Load failed — check URL/internet'; };
+  document.body.appendChild(s);
+}
+function onData(res){
+  if(!res || !res.ok){ $("updated").textContent = (res && res.error==='unauthorized') ? 'Wrong key' : 'Load error'; return; }
+  allRows = (res.rows||[]).filter(function(r){ return r.lat && r.lng; });
+  buildStaffFilter(); render();
+  $("updated").textContent = 'Updated ' + new Date().toLocaleTimeString();
+}
+function buildStaffFilter(){
+  var sel = $("fStaff"), cur = sel.value;
+  var names = Array.from(new Set(allRows.map(function(r){return r.staff;}).filter(Boolean))).sort();
+  sel.innerHTML = '<option value="">All</option>' + names.map(function(n){return '<option>'+esc(n)+'</option>';}).join('');
+  sel.value = cur;
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function filtered(){
+  var st = $("fStaff").value, when = $("fWhen").value;
+  return allRows.filter(function(r){
+    if(st && r.staff!==st) return false;
+    if(when==='today' && !sameDay(r.time)) return false;
+    if(when==='7' && !daysAgo(r.time,7)) return false;
+    return true;
+  });
+}
+function render(){
+  var rows = filtered().slice().sort(function(a,b){return new Date(b.time)-new Date(a.time);});
+  var latest = {}; rows.forEach(function(r){ if(!latest[r.staff]) latest[r.staff]=r.time; });
+  $("sTotal").textContent = rows.length;
+  $("sToday").textContent = allRows.filter(function(r){return sameDay(r.time);}).length;
+  $("sStaff").textContent = new Set(allRows.filter(function(r){return sameDay(r.time);}).map(function(r){return r.staff;})).size;
+  $("sLast").textContent = rows.length ? fmt(rows[0].time) : '—';
+  layer.clearLayers(); markers = []; var bounds = [];
+  rows.forEach(function(r,i){
+    var isLatest = latest[r.staff]===r.time;
+    var m = L.circleMarker([r.lat,r.lng],{radius:isLatest?9:6,color:'#fff',weight:2,fillColor:isLatest?'#1d4ed8':'#94a3b8',fillOpacity:.95}).addTo(layer);
+    m.bindPopup(popup(r)); markers.push(m); bounds.push([r.lat,r.lng]); r._mi=i;
+  });
+  if(bounds.length) map.fitBounds(bounds,{padding:[40,40],maxZoom:15});
+  var list = $("list");
+  if(!rows.length){ list.innerHTML = '<div class="empty">No check-ins for this filter yet.</div>'; return; }
+  list.innerHTML = rows.map(function(r){
+    var badge = latest[r.staff]===r.time ? '<span class="badge">Latest</span>' : '';
+    return '<div class="card" data-i="'+r._mi+'">'+
+      '<div class="top"><span class="nm">'+esc(r.staff)+badge+'</span><span class="tm">'+fmt(r.time)+'</span></div>'+
+      '<div class="of">'+esc(r.office)+'</div>'+
+      (r.notes?'<div class="nt">'+esc(r.notes)+'</div>':'')+
+      '<div class="mt">'+
+        (r.map?'<a href="'+esc(r.map)+'" target="_blank">Map ↗</a>':'')+
+        (r.photo?'<a href="'+esc(r.photo)+'" target="_blank">Photo ↗</a>':'')+
+        (r.accuracy?'<span>±'+esc(r.accuracy)+'m</span>':'')+
+      '</div></div>';
+  }).join('');
+  Array.prototype.forEach.call(list.querySelectorAll('.card'),function(c){
+    c.addEventListener('click',function(){ var m=markers[+c.getAttribute('data-i')]; if(m){ map.setView(m.getLatLng(),16); m.openPopup(); } });
+  });
+}
+function popup(r){
+  return '<div class="pop"><b>'+esc(r.staff)+'</b><br>'+esc(r.office)+'<br>'+fmt(r.time)+
+    (r.notes?'<br><i>'+esc(r.notes)+'</i>':'')+
+    (r.accuracy?'<br>Accuracy ±'+esc(r.accuracy)+'m':'')+
+    '<br>'+(r.map?'<a href="'+esc(r.map)+'" target="_blank">Open in Maps</a>':'')+
+    (r.photo?' · <a href="'+esc(r.photo)+'" target="_blank">Photo</a>':'')+'</div>';
+}
+$("fStaff").addEventListener('change',render);
+$("fWhen").addEventListener('change',render);
+$("refresh").addEventListener('click',load);
+var timer=null;
+function setAuto(){ if(timer)clearInterval(timer); if($("auto").checked) timer=setInterval(load,30000); }
+$("auto").addEventListener('change',setAuto);
+function demoRows(){
+  var now=Date.now(), h=3600000;
+  return [
+    {time:new Date(now-0.3*h).toISOString(),staff:"Ramesh Patel",office:"Tahsildar Office",notes:"Sample",lat:22.3072,lng:73.1812,accuracy:18,map:"#",photo:"#"},
+    {time:new Date(now-1.2*h).toISOString(),staff:"Kiran Desai",office:"Bank",notes:"Sample",lat:23.0225,lng:72.5714,accuracy:25,map:"#",photo:""}
+  ];
+}
+load(); setAuto();
+</script>
+</body>
+</html>
